@@ -1,0 +1,2223 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3Dの水玉をステップで組み立てる | プログラミング論 2026</title>
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon.png" sizes="32x32" type="image/png">
+
+<script>
+  // 授業資料と同じ "theme" キーを読む（同じサイト内なので設定が共有される）
+  (function () {
+    try {
+      var t = localStorage.getItem("theme");
+      if (t === "light" || t === "dark") {
+        document.documentElement.setAttribute("data-theme", t);
+      }
+    } catch (e) { /* 読めなくても既定の配色で動く */ }
+  })();
+</script>
+
+<style>
+  /* 配色とフォントは授業資料（../index.html）と同じ値 */
+  :root {
+    --ground: #FAF9F6;
+    --surface: #FFFFFF;
+    --surface-alt: #F1EFE9;
+    --code-bg: #23262B;
+    --code-ink: #E6E9EE;
+    --code-dim: #8B93A1;
+    --code-key: #C9A227;
+    --ink: #1A1A18;
+    --ink-mid: #45443F;
+    --ink-soft: #6E6C64;
+    --rule: #E2DFD6;
+    --rule-strong: #C9C4B7;
+    --accent: #2B4C7E;
+    --accent-ink: #233E68;
+    --accent-soft: #E6ECF5;
+    --mark: #A8760A;
+    --mark-soft: #FAF1DC;
+    --ng: #A3322B;
+    --shadow: 0 1px 2px rgba(26, 26, 24, .04), 0 12px 30px -18px rgba(26, 26, 24, .2);
+
+    --font-display: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "MS PMincho", serif;
+    --font-ui: "Hiragino Kaku Gothic ProN", "Yu Gothic", "YuGothic", "Noto Sans JP", "Meiryo", sans-serif;
+    --font-mono: ui-monospace, "SF Mono", "Menlo", "Consolas", "Roboto Mono", monospace;
+
+    --nav-h: 3.25rem;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground: #191817;
+      --surface: #212020;
+      --surface-alt: #2A2927;
+      --code-bg: #131518;
+      --code-ink: #DDE2E8;
+      --code-dim: #7A828F;
+      --code-key: #D8B33F;
+      --ink: #EDEBE6;
+      --ink-mid: #BEBAB2;
+      --ink-soft: #918C84;
+      --rule: #333230;
+      --rule-strong: #4A4844;
+      --accent: #7BA3DC;
+      --accent-ink: #97B8E8;
+      --accent-soft: #1C2836;
+      --mark: #E0A93F;
+      --mark-soft: #322710;
+      --ng: #EC8A80;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 12px 30px -18px rgba(0, 0, 0, .7);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --ground: #191817;
+    --surface: #212020;
+    --surface-alt: #2A2927;
+    --code-bg: #131518;
+    --code-ink: #DDE2E8;
+    --code-dim: #7A828F;
+    --code-key: #D8B33F;
+    --ink: #EDEBE6;
+    --ink-mid: #BEBAB2;
+    --ink-soft: #918C84;
+    --rule: #333230;
+    --rule-strong: #4A4844;
+    --accent: #7BA3DC;
+    --accent-ink: #97B8E8;
+    --accent-soft: #1C2836;
+    --mark: #E0A93F;
+    --mark-soft: #322710;
+    --ng: #EC8A80;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 12px 30px -18px rgba(0, 0, 0, .7);
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 16px;
+    line-height: 1.85;
+    margin: 0;
+    padding: 0 0 6rem;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- nav ---------- */
+
+  nav.jump {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--ground);
+    border-bottom: 1px solid var(--rule);
+    height: var(--nav-h);
+    display: flex;
+    align-items: center;
+    padding: 0 1rem;
+  }
+
+  nav.jump .jump-links {
+    flex: 1 1 auto;
+    min-width: 0;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  nav.jump .brand {
+    font-family: var(--font-mono);
+    font-size: .72rem;
+    letter-spacing: .1em;
+    font-weight: 600;
+    color: var(--accent-ink);
+    white-space: nowrap;
+    padding-right: .5rem;
+    border-right: 1px solid var(--rule-strong);
+    flex: none;
+    text-decoration: none;
+  }
+
+  nav.jump a:not(.brand) {
+    font-family: var(--font-mono);
+    font-size: .78rem;
+    color: var(--ink-soft);
+    text-decoration: none;
+    padding: .2rem .45rem;
+    border-radius: 3px;
+    white-space: nowrap;
+    flex: none;
+  }
+
+  nav.jump a:not(.brand):hover { color: var(--ink); background: var(--surface-alt); }
+  nav.jump a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .theme-toggle {
+    flex: none;
+    margin-left: .75rem;
+    display: inline-flex;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: .72rem;
+    letter-spacing: .04em;
+    color: var(--ink-soft);
+    background: var(--ground);
+    border: 1px solid var(--rule-strong);
+    border-radius: 999px;
+    padding: .25rem .6rem;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .theme-toggle:hover { color: var(--ink); background: var(--surface-alt); }
+  .theme-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .theme-toggle > span { display: inline-flex; align-items: center; gap: .35rem; }
+  .theme-toggle svg { width: .95em; height: .95em; flex: none; }
+  .theme-toggle .to-light { display: none; }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .theme-toggle .to-dark  { display: none; }
+    :root:not([data-theme="light"]) .theme-toggle .to-light { display: inline-flex; }
+  }
+
+  :root[data-theme="dark"] .theme-toggle .to-dark  { display: none; }
+  :root[data-theme="dark"] .theme-toggle .to-light { display: inline-flex; }
+
+  /* ---------- layout ---------- */
+
+  .wrap {
+    max-width: 47rem;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+  }
+
+  .masthead {
+    padding: 3.5rem 0 1.75rem;
+    border-bottom: 3px double var(--rule-strong);
+    display: flex;
+    flex-direction: column;
+    gap: .9rem;
+  }
+
+  .kicker {
+    font-family: var(--font-mono);
+    font-size: .74rem;
+    letter-spacing: .16em;
+    font-weight: 600;
+    color: var(--accent-ink);
+    margin: 0;
+  }
+
+  .masthead h1 {
+    font-family: var(--font-display);
+    font-size: clamp(1.9rem, 6vw, 2.6rem);
+    font-weight: 600;
+    line-height: 1.35;
+    margin: 0;
+  }
+
+  .masthead p { color: var(--ink-mid); }
+  .masthead .back { font-size: .9rem; }
+
+  section.step {
+    scroll-margin-top: calc(var(--nav-h) + .5rem);
+    padding-top: 3.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+  }
+
+  .step-head {
+    display: flex;
+    flex-direction: column;
+    gap: .3rem;
+    padding-bottom: .9rem;
+    border-bottom: 2px solid var(--ink);
+  }
+
+  .step-num {
+    font-family: var(--font-mono);
+    font-size: .74rem;
+    letter-spacing: .16em;
+    font-weight: 600;
+    color: var(--accent-ink);
+  }
+
+  .step-head h2 {
+    font-family: var(--font-display);
+    font-size: clamp(1.45rem, 4vw, 1.9rem);
+    font-weight: 600;
+    line-height: 1.4;
+    margin: 0;
+    text-wrap: balance;
+  }
+
+  h3 {
+    font-size: 1.12rem;
+    font-weight: 700;
+    line-height: 1.55;
+    margin: 1.2rem 0 0;
+    padding-bottom: .4rem;
+    border-bottom: 1px solid var(--rule-strong);
+  }
+
+  h4 { font-size: .99rem; font-weight: 700; margin: 0; line-height: 1.6; }
+
+  p { margin: 0; text-wrap: pretty; }
+
+  ul, ol {
+    margin: 0;
+    padding-left: 1.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: .45rem;
+  }
+
+  li::marker { color: var(--ink-soft); }
+  strong { font-weight: 700; }
+
+  em {
+    font-style: normal;
+    background: var(--mark-soft);
+    padding: .08em .28em;
+    border-radius: 2px;
+  }
+
+  a { color: var(--accent-ink); text-underline-offset: .2em; text-decoration-thickness: 1px; }
+
+  code {
+    font-family: var(--font-mono);
+    font-size: .87em;
+    background: var(--surface-alt);
+    padding: .12em .35em;
+    border-radius: 3px;
+    word-break: break-word;
+  }
+
+  .note {
+    background: var(--accent-soft);
+    border-radius: 4px;
+    padding: .95rem 1.15rem;
+    font-size: .93rem;
+    line-height: 1.8;
+  }
+
+  .note.mark { background: var(--mark-soft); }
+  .note ul, .note ol { margin-top: .4rem; }
+
+  .box {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 5px 5px 0;
+    padding: 1.1rem 1.3rem;
+    display: flex;
+    flex-direction: column;
+    gap: .6rem;
+  }
+
+  .box.try { border-left-color: var(--mark); }
+  .box.try h4::before { content: "やってみよう"; display: block; font-family: var(--font-mono); font-size: .7rem; letter-spacing: .12em; color: var(--mark); }
+  .box ol { font-size: .95rem; }
+
+  /* 解説の箇条書き：先頭のコードを見出しのように */
+  dl.points { margin: 0; display: flex; flex-direction: column; gap: .8rem; }
+  dl.points dt { font-weight: 700; }
+  dl.points dd { margin: .15rem 0 0; color: var(--ink-mid); }
+
+  /* ---------- table ---------- */
+
+  .table-scroll {
+    overflow-x: auto;
+    border: 1px solid var(--rule);
+    border-radius: 5px;
+  }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 32rem;
+    font-size: .88rem;
+    background: var(--surface);
+  }
+
+  th, td {
+    text-align: left;
+    padding: .6rem .9rem;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+    line-height: 1.7;
+  }
+
+  thead th {
+    background: var(--surface-alt);
+    font-size: .75rem;
+    letter-spacing: .06em;
+    font-weight: 700;
+    color: var(--ink-mid);
+    white-space: nowrap;
+  }
+
+  tbody tr:last-child th, tbody tr:last-child td { border-bottom: none; }
+  td.c, th.c { text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  td.r { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  td.mono { font-family: var(--font-mono); font-size: .82rem; white-space: nowrap; }
+  table a { text-decoration: none; }
+
+  /* ---------- code block ---------- */
+
+  .code {
+    background: var(--code-bg);
+    border-radius: 5px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+
+  .code-bar {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    flex-wrap: wrap;
+    padding: .45rem .5rem .45rem .95rem;
+    background: rgba(255, 255, 255, .04);
+    border-bottom: 1px solid rgba(255, 255, 255, .07);
+  }
+
+  .code-name {
+    font-family: var(--font-mono);
+    font-size: .71rem;
+    letter-spacing: .06em;
+    color: var(--code-dim);
+    margin-right: auto;
+  }
+
+  .code-diff {
+    font-family: var(--font-mono);
+    font-size: .68rem;
+    color: var(--code-key);
+    white-space: nowrap;
+  }
+
+  .code-bar button {
+    font-family: var(--font-mono);
+    font-size: .68rem;
+    letter-spacing: .05em;
+    color: var(--code-dim);
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, .16);
+    border-radius: 3px;
+    padding: .2rem .55rem;
+    cursor: pointer;
+    flex: none;
+  }
+
+  .code-bar button:hover { color: var(--code-ink); border-color: rgba(255, 255, 255, .38); }
+  .code-bar button:focus-visible { outline: 2px solid var(--code-key); outline-offset: 1px; }
+  .code-bar button[data-done="1"] { color: var(--code-key); border-color: var(--code-key); }
+
+  .code pre {
+    font-family: var(--font-mono);
+    font-size: .8rem;
+    line-height: 1.75;
+    color: var(--code-ink);
+    margin: 0;
+    padding: .9rem 0;
+    overflow-x: auto;
+    tab-size: 2;
+  }
+
+  .code pre code {
+    display: inline-block;
+    min-width: 100%;
+    background: none;
+    padding: 0;
+    font-size: inherit;
+    word-break: normal;
+  }
+
+  .ln { display: block; padding: 0 1.1rem 0 1rem; border-left: 3px solid transparent; white-space: pre; }
+  .ln.add { background: rgba(216, 179, 63, .16); border-left-color: var(--code-key); }
+  .ln.del { color: #E8927C; opacity: .75; text-decoration: line-through; text-decoration-color: rgba(232, 146, 124, .7); }
+  .ln.del .cmt { color: inherit; }
+  .cmt { color: var(--code-dim); }
+
+  .legend {
+    font-size: .85rem;
+    color: var(--ink-soft);
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem 1.2rem;
+  }
+
+  .legend i {
+    display: inline-block;
+    width: 1.6rem;
+    height: .9rem;
+    vertical-align: -.1rem;
+    margin-right: .35rem;
+    border-radius: 2px;
+  }
+
+  .legend .sw-add { background: rgba(216, 179, 63, .3); border-left: 3px solid var(--code-key); }
+  .legend .sw-del { background: var(--code-bg); position: relative; }
+  .legend .sw-del::after { content: ""; position: absolute; left: .25rem; right: .25rem; top: 50%; border-top: 1.5px solid #E8927C; }
+
+  /* ---------- demo ---------- */
+
+  .demo {
+    border: 1px solid var(--rule-strong);
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+
+  .stage {
+    position: relative;
+    aspect-ratio: 8 / 5;
+    background: repeating-linear-gradient(45deg, var(--surface-alt) 0 12px, var(--surface) 12px 24px);
+  }
+
+  .stage iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    background: #fff;
+  }
+
+  .stage .play {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: max-content;
+    height: max-content;
+    font: inherit;
+    font-weight: 700;
+    font-size: 1rem;
+    color: #fff;
+    background: var(--accent);
+    border: 0;
+    border-radius: 999px;
+    padding: .7rem 1.6rem;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+  }
+
+  :root[data-theme="dark"] .stage .play { color: #111; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .stage .play { color: #111; }
+  }
+
+  .stage .play:focus-visible { outline: 3px solid var(--mark); outline-offset: 3px; }
+
+  .demo-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem;
+    padding: .5rem .7rem;
+    border-top: 1px solid var(--rule);
+    font-size: .82rem;
+  }
+
+  .demo-bar button {
+    font: inherit;
+    font-size: .78rem;
+    color: var(--ink-mid);
+    background: var(--ground);
+    border: 1px solid var(--rule-strong);
+    border-radius: 4px;
+    padding: .2rem .65rem;
+    cursor: pointer;
+  }
+
+  .demo-bar button:hover { color: var(--ink); background: var(--surface-alt); }
+  .demo-bar button:disabled { opacity: .45; cursor: default; }
+  .demo-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .demo-cap { color: var(--ink-soft); margin-right: auto; }
+
+  .demo-log {
+    flex: 1 1 100%;
+    font-family: var(--font-mono);
+    font-size: .76rem;
+    color: var(--ink-mid);
+    background: var(--surface-alt);
+    border-radius: 3px;
+    padding: .25rem .6rem;
+    min-height: 1.9rem;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  .demo-log::before { content: "Console › "; color: var(--ink-soft); }
+  .demo-log.err { color: var(--ng); }
+  .demo-log:empty::after { content: "（まだ何も出ていません）"; color: var(--ink-soft); }
+
+  .demo-log[hidden] { display: none; }
+
+  /* ---------- 目次の表 ---------- */
+
+  .steps-table td:first-child { width: 4.5rem; }
+
+  footer {
+    margin-top: 5rem;
+    border-top: 3px double var(--rule-strong);
+    padding-top: 1.6rem;
+    font-size: .85rem;
+    color: var(--ink-soft);
+    display: flex;
+    flex-direction: column;
+    gap: .35rem;
+  }
+
+  @media (max-width: 34rem) {
+    body { font-size: 15.5px; }
+    .wrap { padding: 0 1.1rem; }
+    .masthead { padding-top: 2.75rem; }
+    .code pre { font-size: .74rem; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="jump">
+  <div class="jump-links">
+    <a class="brand" href="../index.html#w12">プログラミング論</a>
+    <a href="#goal">完成形</a>
+    <a href="#step1">1</a><a href="#step2">2</a><a href="#step3">3</a><a href="#step4">4</a>
+    <a href="#step5">5</a><a href="#step6">6</a><a href="#step7">7</a>
+    <a href="#works">作品へ</a>
+  </div>
+  <button class="theme-toggle" type="button" data-theme-toggle>
+    <span class="to-dark"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M13.4 9.6A5.8 5.8 0 0 1 6.4 2.6 5.8 5.8 0 1 0 13.4 9.6Z"/></svg>ダーク</span>
+    <span class="to-light"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 1v1.6M8 13.4V15M15 8h-1.6M2.6 8H1M12.9 3.1l-1.1 1.1M4.2 11.8l-1.1 1.1M12.9 12.9l-1.1-1.1M4.2 4.2 3.1 3.1"/></svg>ライト</span>
+  </button>
+</nav>
+
+<div class="wrap">
+
+  <header class="masthead">
+    <p class="kicker">プログラミング論及び演習　3Dとインタラクション</p>
+    <h1>3Dの水玉を<br>ステップで組み立てる</h1>
+    <p>白い空間に、つやのある赤い球が重ならずに浮かび、ゆっくり回る。クリックすると球が1つ増える。この作品を、7つのステップで組み立てます。どのステップも、前のステップに数行を足すだけです。最後まで来たら、それを土台にして自分の作品に改造していきます。</p>
+    <p class="back"><a href="../index.html#w12">← 授業資料（3Dとインタラクション）に戻る</a></p>
+  </header>
+
+  <!-- ================================================================ -->
+  <section class="step" id="goal">
+    <div class="step-head">
+      <span class="step-num">GOAL</span>
+      <h2>完成形</h2>
+    </div>
+
+    <div class="demo" data-src="s7" data-cap="ドラッグで視点を回す／クリックで球が増える"></div>
+
+    <p>使うのは、第11回の「重ならないように置く」アルゴリズムと、授業資料で見た3Dの命令だけです。新しい考え方はほとんどありません。難しく見えるのは、それらが一度に組み合わさっているからです。1つずつ足していけば、すべての行の意味が分かります。</p>
+
+    <div class="table-scroll">
+      <table class="steps-table">
+        <thead><tr><th scope="col">ステップ</th><th scope="col">やること</th><th scope="col">新しく出てくるもの</th></tr></thead>
+        <tbody>
+          <tr><td><a href="#step1">1</a></td><td>3Dの舞台を用意する</td><td><code>WEBGL</code>　<code>orbitControl()</code>　<code>sphere()</code></td></tr>
+          <tr><td><a href="#step2">2</a></td><td>光と材質で「つやのある赤」にする</td><td><code>ambientLight()</code>　<code>pointLight()</code>　<code>specularMaterial()</code>　<code>shininess()</code></td></tr>
+          <tr><td><a href="#step3">3</a></td><td>球をたくさん置く</td><td>オブジェクトの配列　<code>translate()</code>　<code>push()</code>／<code>pop()</code></td></tr>
+          <tr><td><a href="#step4">4</a></td><td>重ならないようにする</td><td>3次元の <code>dist()</code>（考え方は第11回と同じ）</td></tr>
+          <tr><td><a href="#step5">5</a></td><td>計算回数を数える</td><td><code>checkCount</code>　<code>console.log()</code></td></tr>
+          <tr><td><a href="#step6">6</a></td><td>回す</td><td><code>frameCount</code>　<code>rotateY()</code></td></tr>
+          <tr><td><a href="#step7">7</a></td><td>クリックで増やす</td><td><code>mousePressed()</code>　<code>mouseReleased()</code></td></tr>
+          <tr><td><a href="#works">→</a></td><td>自分の作品へ</td><td>design の差し替え、色、動き、キー操作</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note">
+      <strong>このページの使い方</strong>
+      <ul>
+        <li>各ステップのコードは、<code>&lt;script&gt;</code> の中身を<strong>全部</strong>載せています。前のステップから変わったところには印がついています。</li>
+        <li>「▶ 動かす」で、そのステップのコードをこのページの中で実行できます。</li>
+        <li>「HTML全体をコピー」で、CodeSandbox にそのまま貼れるHTMLファイル全体がコピーされます。途中で動かなくなったら、そのステップのHTMLを貼り直して追いついてください。</li>
+        <li><code>console.log()</code> の出力は、プレビューの下に最後の1行が出ます。</li>
+      </ul>
+    </div>
+
+    <p class="legend"><span><i class="sw-add"></i>前のステップから足した行・書き換えた行</span><span><i class="sw-del"></i>消す行</span></p>
+  </section>
+
+  <!-- ================================================================ -->
+  <section class="step" id="step1">
+    <div class="step-head">
+      <span class="step-num">STEP 1</span>
+      <h2>3Dの舞台を用意する</h2>
+    </div>
+
+    <p>まずはHTMLの外側です。p5.js を読み込み、<code>&lt;script&gt;</code> の中にコードを書きます。CodeSandbox で新しいHTMLファイル（たとえば <code>kusama3d.html</code>）を作り、この外側を書いてください。外側は最後まで変わりません。</p>
+
+    <div class="code" data-template></div>
+
+    <p><code>&lt;script&gt;</code> の中に、次のコードを書きます。</p>
+
+    <div class="demo" data-src="s1" data-cap="ドラッグで視点を回す"></div>
+    <div class="code" data-src="s1" data-name="ステップ1"></div>
+
+    <dl class="points">
+      <dt><code>createCanvas(800, 500, WEBGL)</code></dt>
+      <dd>3つ目の引数 <code>WEBGL</code> で3D空間になります。<strong>原点 (0, 0, 0) は画面の中央</strong>です。x は右、y は下、z は手前がプラスです（<a href="../index.html#w12">授業資料の表</a>）。</dd>
+      <dt><code>orbitControl()</code></dt>
+      <dd>ドラッグで視点が回り、ホイールで近づいたり離れたりできます。この1行だけで「触れる」作品になります（このページのプレビューでは、ホイールはページのスクロールに使います。拡大・縮小は「新しいタブで開く」か CodeSandbox で試してください）。</dd>
+      <dt><code>sphere(120)</code></dt>
+      <dd>原点に半径120の球を描きます。2Dの <code>circle()</code> と違い、引数は直径ではなく<strong>半径</strong>です。</dd>
+      <dt><code>background(design.background)</code></dt>
+      <dd>色は <code>[R, G, B]</code> の配列のまま渡せます。</dd>
+    </dl>
+
+    <div class="note"><strong>design は第11回と同じ考え方です。</strong>作品を決める数値は、コードに直接書かずに <code>design</code> に集めます。このあとのステップでは、コードに機能を1つ足すたびに、<code>design</code> にも項目が1行ずつ増えていきます。</div>
+
+    <p>球に網目が見えて、のっぺりしています。光がまだ無いからです。次のステップで光を当てます。</p>
+
+    <div class="box try">
+      <h4>球を動かして、座標の向きを確かめる</h4>
+      <ol>
+        <li><code>sphere(120);</code> の直前に <code>translate(300, 0, 0);</code> を入れてください。球はどちらへ動きましたか。</li>
+        <li><code>translate(0, -150, 0)</code> ではどうですか。<code>translate(0, 0, -600)</code> では？（y は下がプラス、z は奥がマイナス）</li>
+        <li>確かめたら、<code>translate</code> の行は消して元に戻しておきます。</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ================================================================ -->
+  <section class="step" id="step2">
+    <div class="step-head">
+      <span class="step-num">STEP 2</span>
+      <h2>光と材質で「つやのある赤」にする</h2>
+    </div>
+
+    <p>3Dでは、色は <code>fill()</code> だけでは決まりません。<strong>光の当て方と、表面の材質の組み合わせ</strong>で決まります。まず、同じ赤い球に光と材質を1つずつ足していくと、見え方がどう変わるかを比べます。</p>
+
+    <div class="demo" data-src="mat" data-cap="左から ①環境光だけ ②点光源を足す ③つやを足す"></div>
+    <div class="code" data-src="mat" data-name="見比べ用（作品のコードではありません）"></div>
+
+    <ol>
+      <li><strong>環境光</strong>（<code>ambientLight</code>）は、どこからでも同じ強さで当たる光です。どの面も同じ明るさになるので、球なのに平らな円にしか見えません。</li>
+      <li><strong>点光源</strong>（<code>pointLight</code>）は、ある位置に置いた電球です。光のほうを向いた面は明るく、背を向けた面は暗くなるので、立体に見えます。</li>
+      <li><code>specularMaterial()</code> と <code>shininess()</code> を足すと、光源が映り込んだ白い<strong>ハイライト</strong>がつきます。これが「つや」です。</li>
+    </ol>
+
+    <div class="note"><strong>光は、描く前に置きます。</strong>①を描いた時点では点光源がまだ無いので、①には点光源が当たっていません。p5.js は、上の行から順に、その時点の光で描いていくからです。また、光は毎フレーム消えるので、<code>setup()</code> ではなく <code>draw()</code> の中で置きます。<br>一方、<strong>材質（<code>fill()</code> や <code>specularMaterial()</code>）は次のフレームにも残ります。</strong>③だけ <code>push()</code> と <code>pop()</code> の内側で材質を設定しているのはそのためです。外に書くと、次のフレームでは②にもつやがついてしまいます。</div>
+
+    <p>作品では③を使います。これを <code>design</code> とつなげて書くと、ステップ2のコードになります。</p>
+
+    <div class="demo" data-src="s2" data-cap="ドラッグで視点を回すと、ハイライトの位置が変わる"></div>
+    <div class="code" data-src="s2" data-base="s1" data-name="ステップ2"></div>
+
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th scope="col">命令</th><th scope="col">はたらき</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">noStroke()</td><td>網目（輪郭線）を消す。3Dではほぼ必須</td></tr>
+          <tr><td class="mono">ambientLight(120)</td><td>環境光。影の側が真っ黒につぶれないようにする</td></tr>
+          <tr><td class="mono">pointLight(r, g, b, x, y, z)</td><td>点光源。位置 (-300, -300, 600) は「左・上・手前」</td></tr>
+          <tr><td class="mono">fill(r, g, b)</td><td>光が当たった面の色（拡散色）</td></tr>
+          <tr><td class="mono">ambientMaterial(r, g, b)</td><td>環境光を受けたときの色。つまり影の側の色</td></tr>
+          <tr><td class="mono">specularMaterial(255)</td><td>ハイライトの色。白にすると、つやが出る</td></tr>
+          <tr><td class="mono">shininess(50)</td><td>ハイライトの鋭さ。大きいほど小さく鋭い光になり、硬い材質に見える</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p><code>const p = design.light.point;</code> は、配列を短い名前の変数に入れてから <code>p[0]</code>, <code>p[1]</code>, <code>p[2]</code> で取り出しているだけです。<code>design.light.point[0]</code> と3回書くより読みやすくなります。<code>col</code> も同じです。</p>
+
+    <div class="box try">
+      <h4>材質で印象を変える</h4>
+      <ol>
+        <li><code>shininess(50)</code> を <code>5</code> と <code>200</code> にして見比べてください。</li>
+        <li><code>specularMaterial(255);</code> の行を消してください。つやが消えて、マットな球になります。作品の印象はどう変わりますか。</li>
+        <li><code>pointLight</code> の位置 <code>-300, -300</code> を <code>300, 300</code> にしてください（右下から照らす）。</li>
+        <li><code>design.dot.color</code> を <code>[255, 214, 0]</code>（黄色）にしてください。<code>design</code> だけを変えて、色が変わることを確かめます。</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ================================================================ -->
+  <section class="step" id="step3">
+    <div class="step-head">
+      <span class="step-num">STEP 3</span>
+      <h2>球をたくさん置く</h2>
+    </div>
+
+    <p>球1個ぶんのデータ（位置・半径・色）をオブジェクトにして、配列 <code>balls</code> に入れていきます。<code>draw()</code> は、配列に入っている球を全部描きます。<strong>データが増えれば、絵が増える</strong>。第３回のじゃんけんから続いている形です。</p>
+
+    <div class="demo" data-src="s3" data-cap="「やり直す」で別の配置になる"></div>
+    <div class="code" data-src="s3" data-base="s2" data-name="ステップ3"></div>
+
+    <dl class="points">
+      <dt><code>findSpot()</code></dt>
+      <dd>球1個ぶんの候補を作って返す関数です。今はランダムに作るだけで、まだ「探して」はいません。次のステップで、ここを「空いている場所を探す」ように育てます。</dd>
+      <dt><code>random(design.dot.minSize, design.dot.maxSize) / 2</code></dt>
+      <dd><code>minSize</code> と <code>maxSize</code> は直径で決めています（第11回と同じ）。<code>sphere()</code> に渡すのは半径なので、2で割ります。</dd>
+      <dt><code>random(-width / 2 + r, width / 2 - r)</code></dt>
+      <dd>原点が中央なので、x の範囲は -400〜400 です。そこから半径ぶん内側にすると、球が画面からはみ出しません。z は奥行き <code>depth</code>（500）の範囲、つまり -250〜250 に置きます。</dd>
+      <dt><code>red</code>, <code>green</code>, <code>blue</code></dt>
+      <dd>今は全部同じ色ですが、<strong>色を球1個ずつに持たせて</strong>おきます。こうしておくと、あとで球ごとに色を変えたくなったとき、<code>draw()</code> を直さずに済みます（<a href="#v2">改造2</a>）。</dd>
+      <dt><code>addBall()</code></dt>
+      <dd>候補を作って配列に入れる関数です。<code>setup()</code> は <code>addBall()</code> を <code>count</code> 回呼ぶだけ。この形にしておくと、ステップ7の「クリックで1個足す」が、この関数を1回呼ぶだけで書けます。</dd>
+      <dt><code>push()</code> と <code>pop()</code></dt>
+      <dd><code>translate()</code> は、取り消さない限り、そのあとのすべての描画に効き続けます。<code>push()</code> で今の状態を覚え、<code>pop()</code> で元に戻す。これで、どの球も原点から測った位置に置かれます。</dd>
+    </dl>
+
+    <div class="note mark"><strong>setup() は1つだけ。</strong>授業資料の例などからコードを貼り合わせていると、<code>setup()</code> が2つできてしまうことがあります。JavaScript では、同じ名前の関数を2回書くと<strong>後のほうが前のほうを上書き</strong>し、エラーは出ません。「書いたはずの処理が動かない」ときは、まずこれを疑ってください。</div>
+
+    <p>動かすと、ところどころで球がめり込んでいます。次のステップで、重ならないようにします。</p>
+
+    <div class="box try">
+      <h4>配置を変えてみる</h4>
+      <ol>
+        <li><code>count</code> を <code>20</code> から <code>100</code> にしてください。めり込みはどうなりますか。</li>
+        <li><code>depth</code> を <code>0</code> にしてください。すべての球が z = 0 の平面に並び、第11回の平面の模様に戻ります。ドラッグして横から見てください。</li>
+        <li><code>push();</code> と <code>pop();</code> の2行を消してください。球がどこへ行ってしまうかを確かめたら、元に戻します。</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ================================================================ -->
+  <section class="step" id="step4">
+    <div class="step-head">
+      <span class="step-num">STEP 4</span>
+      <h2>重ならないようにする</h2>
+    </div>
+
+    <p>第11回の<a href="../index.html#w11">棄却法</a>を、そのまま3Dに持ち込みます。候補を1つ作り、すでに置いたすべての球と重なっていないかを調べる。どれとも重なっていなければ置く。1つでも重なっていたら捨てて、作り直す。</p>
+
+    <div class="code" data-static data-name="重なりの条件（3D）"><pre><code><span class="ln">中心間の距離 &lt; 半径A + 半径B + gap    → 重なっている（その候補は捨てる）</span></code></pre></div>
+
+    <p>平面との違いは、距離に z が加わることだけです。<code>dist()</code> に引数を6つ渡すと、3次元の距離を返します。</p>
+
+    <div class="demo" data-src="s4" data-cap="「やり直す」を何度押しても、めり込まない"></div>
+    <div class="code" data-src="s4" data-base="s3" data-name="ステップ4"></div>
+
+    <dl class="points">
+      <dt><code>overlaps(c)</code></dt>
+      <dd>候補 <code>c</code> と、<code>balls</code> に入っているすべての球との距離を計算します。近すぎる球が1つでも見つかった時点で <code>true</code> を返して終わります。最後まで見つからなければ <code>false</code> です。</dd>
+      <dt><code>findSpot()</code></dt>
+      <dd>ステップ3の中身を <code>for</code> で包んで、最大 <code>maxTries</code> 回まで作り直します。何度作り直しても置けなければ <code>null</code>（何もない）を返します。中身はほとんどそのままで、字下げが1段深くなっただけの行には印をつけていません。</dd>
+      <dt><code>addBall()</code></dt>
+      <dd><code>findSpot()</code> が <code>null</code> を返したら、配列に入れずに <code>false</code> を返します。<code>null</code> を配列に入れてしまうと、<code>draw()</code> で <code>b.x</code> を読もうとしたところでエラーになります。</dd>
+      <dt><code>gap: 50</code></dt>
+      <dd>球と球のあいだに必ずあける距離です。50 はかなりゆったりした値です。あいだが空いているから、水玉に見えます。</dd>
+      <dt><code>maxTries: 100</code></dt>
+      <dd>何回作り直したら諦めるか、です。諦める仕組みがないと、空きがなくなったときに永遠に探し続けて、ブラウザが固まります。</dd>
+    </dl>
+
+    <div class="box try">
+      <h4>すき間を変えてみる</h4>
+      <ol>
+        <li><code>gap</code> を <code>0</code> にしてください。球どうしが、ぎりぎり接するところまで詰まります。</li>
+        <li><code>gap</code> を <code>-30</code> にしてください。マイナスにすると、30 までのめり込みを許すことになります。</li>
+        <li><code>count</code> を <code>300</code> にしてください。300個すべて置けたでしょうか。数え方は次のステップで。</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ================================================================ -->
+  <section class="step" id="step5">
+    <div class="step-head">
+      <span class="step-num">STEP 5</span>
+      <h2>計算回数を数える</h2>
+    </div>
+
+    <p>第11回と同じように、距離を何回計算したかを数えます。この作品はクリックで球を増やしていくので、増やすほどどれだけ重くなるのかを知っておく必要があります。</p>
+
+    <div class="demo" data-src="s5" data-cap="プレビューの下に console.log() の最後の1行が出る"></div>
+    <div class="code" data-src="s5" data-base="s4" data-name="ステップ5"></div>
+
+    <dl class="points">
+      <dt><code>let checkCount = 0;</code></dt>
+      <dd>ファイルの一番上で宣言します。あとで <code>++</code> で増やすので、<code>const</code> ではなく <code>let</code> です。</dd>
+      <dt><code>checkCount++;</code></dt>
+      <dd>距離を1回計算するたびに、<code>overlaps()</code> の中で1増やします。</dd>
+      <dt><code>console.log(`balls: ${balls.length}, checkCount: ${checkCount}`);</code></dt>
+      <dd>球を1個置くたびに、置けた数と計算回数を出します。<code>`…${ }…`</code> は第２回で学んだテンプレートリテラルです。CodeSandbox では、プレビューの下の Console タブに出ます。</dd>
+    </dl>
+
+    <p><code>design</code> のほかの値はそのままで、<code>count</code> だけを変えて実測すると、次のようになります（20回の平均）。</p>
+
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th scope="col" class="c">count（目標の個数）</th><th scope="col" class="c">実際に置けた数</th><th scope="col" class="c">距離の計算</th></tr></thead>
+        <tbody>
+          <tr><td class="r">20</td><td class="r">20</td><td class="r">約 220 回</td></tr>
+          <tr><td class="r">100</td><td class="r">100</td><td class="r">約 15,000 回</td></tr>
+          <tr><td class="r">300</td><td class="r">約 230</td><td class="r">約 440,000 回</td></tr>
+          <tr><td class="r">1,000</td><td class="r">約 310</td><td class="r">約 3,000,000 回</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>100個までは全部置けますが、300個を目標にすると230個ほどで頭打ちになり、計算は30倍に増えます。<code>gap</code> が 50 と大きいので、3Dでも空間はすぐに埋まるのです。<code>gap</code> を 0 にすると、300個が約7万回の計算ですべて置けます。<strong>作品の「間」と計算量は、引き換えになっています。</strong>第11回の平面では、150個を置くのに約3万回でした。</p>
+
+    <div class="box try">
+      <h4>計算回数を記録する</h4>
+      <ol>
+        <li><code>count</code> を 20、100、300 と変えて、置けた数と計算回数を記録してください。上の表と比べてどうですか。</li>
+        <li><code>count</code> を 300 にしたまま、<code>gap</code> を 50、20、0 と変えてください。</li>
+        <li><code>depth</code> を 0（平面）にして <code>count</code> 300 を試し、3Dのときと比べてください。置けた数の違いはどこから来るのでしょうか。</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ================================================================ -->
+  <section class="step" id="step6">
+    <div class="step-head">
+      <span class="step-num">STEP 6</span>
+      <h2>回す</h2>
+    </div>
+
+    <p>作品に動きをつけます。といっても、球を1個ずつ自転させても意味がありません。<strong>無地の球は、回っても見た目が変わらない</strong>からです。そこで、空間全体をゆっくり回します。</p>
+
+    <div class="demo" data-src="s6" data-cap="空間全体が、中心を軸にゆっくり回る"></div>
+    <div class="code" data-src="s6" data-base="s5" data-name="ステップ6"></div>
+
+    <dl class="points">
+      <dt><code>rotateY(角度)</code></dt>
+      <dd>y軸（縦の軸）のまわりに回します。角度の単位はラジアンで、2π（約6.28）で1周です。</dd>
+      <dt><code>frameCount * design.motion.spin</code></dt>
+      <dd><code>frameCount</code> は、始まってから何フレーム目かを表す数で、1秒に約60ずつ増えます。<code>spin</code> が 0.003 なら角度は1秒に約0.18ずつ増えるので、約35秒で1周します。</dd>
+      <dt>書く場所</dt>
+      <dd><code>rotateY()</code> を <code>for</code> の前、つまり <code>push()</code> の外に書いています。<code>push()</code> の外で回すと、そのあと描くものすべてに効きます。だから、全部の球が空間の中心（原点）を軸に、まとめて回ります。</dd>
+    </dl>
+
+    <div class="note">回していると、手前に回ってきた球が急に大きく見えることがあります。カメラ（見ている目の位置）は、最初は z = 約433 の位置にあります。画面の左右の端（x = ±400 付近）にある球は、回ると z = 400 近くまで来るので、目のすぐ前を通るのです。</div>
+
+    <div class="box try">
+      <h4>回し方を変える</h4>
+      <ol>
+        <li><code>spin</code> を <code>0.02</code> にしてください。<code>-0.003</code> ではどうなりますか。</li>
+        <li><code>rotateY</code> の次の行に <code>rotateX(frameCount * 0.002);</code> を足してください。</li>
+        <li><code>rotateY</code> の行を、<code>for</code> の中の <code>translate(b.x, b.y, b.z);</code> の次の行に移してください。球は動いて見えますか。コメントに書いてあることを確かめたら、元に戻します。</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ================================================================ -->
+  <section class="step" id="step7">
+    <div class="step-head">
+      <span class="step-num">STEP 7</span>
+      <h2>クリックで増やす</h2>
+    </div>
+
+    <p>最後に、クリックで球を1個足せるようにします。球を足すのは <code>addBall()</code> を1回呼ぶだけです。ステップ3で、置く処理を関数にしておいたのが効いてきます。</p>
+
+    <p>ただし、問題が1つあります。<code>orbitControl()</code> で視点を回そうとドラッグしたときも、マウスのボタンを押しているので <code>mousePressed()</code> が呼ばれてしまいます。これでは、見回すたびに球が増えてしまいます。</p>
+
+    <p>そこで、押した位置を覚えておき、離したときにほとんど動いていなければ（5ピクセル未満なら）クリックとみなします。</p>
+
+    <div class="demo" data-src="s7" data-cap="クリックで球が増える。ドラッグでは増えない"></div>
+    <div class="code" data-src="s7" data-base="s6" data-name="ステップ7（完成形）"></div>
+
+    <dl class="points">
+      <dt><code>mousePressed()</code> と <code>mouseReleased()</code></dt>
+      <dd>ボタンを押したとき・離したときに、p5.js が自動で呼ぶ関数です。自分で呼ぶ必要はありません。</dd>
+      <dt><code>pressX</code>, <code>pressY</code></dt>
+      <dd>押した位置を、離すときまで覚えておく変数です。2つの関数から使うので、関数の外で宣言します。</dd>
+      <dt><code>dist(pressX, pressY, mouseX, mouseY) &lt; 5</code></dt>
+      <dd>ここでは引数4つの、平面の距離です。押した位置と離した位置の差が5ピクセル未満なら、ドラッグではなくクリックです。</dd>
+      <dt>置ける場所がないとき</dt>
+      <dd><code>addBall()</code> が <code>false</code> を返すだけで、何も起きません。</dd>
+    </dl>
+
+    <div class="note mark">これで完成形になりました。<a href="#goal">最初に見た作品</a>と同じコードです。</div>
+
+    <div class="box try">
+      <h4>操作を変える</h4>
+      <ol>
+        <li>置けなかったときに、それが分かるようにしてください。<code>if (addBall() === false) console.log("もう置けません");</code> の形が使えます。</li>
+        <li>クリックではなく、スペースキーで足すようにしてください（<code>keyPressed()</code> の中で <code>key === " "</code>）。</li>
+        <li><code>5</code> を <code>50</code> にすると、少しドラッグしても球が増えるようになります。この数値の意味を確かめてください。</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ================================================================ -->
+  <section class="step" id="works">
+    <div class="step-head">
+      <span class="step-num">NEXT</span>
+      <h2>ここから自分の作品へ</h2>
+    </div>
+
+    <p>完成形のコードは、<strong>design</strong>・<strong>球1個ぶんのデータ</strong>・<strong>描き方</strong>・<strong>操作</strong>の4つに分かれています。改造の入口も、この4つです。下の4つの例は、どれも完成形からの差分で、印のついた行が完成形から変えたところです。</p>
+
+    <h3 id="v1">改造1　design だけを変える「夜の水玉」</h3>
+    <p>関数には一切触れず、<code>design</code> の値だけを変えました。暗い背景に小さな黄色の球を400個、狭い間隔で詰めています。計算回数も見てください。</p>
+    <div class="demo" data-src="v1" data-cap="design の値だけが違う"></div>
+    <div class="code" data-src="v1" data-base="s7" data-name="改造1（完成形との差分）"></div>
+
+    <h3 id="v2">改造2　球ごとに色を変える</h3>
+    <p><code>design.dot.color</code>（1色）を <code>colors</code>（色の配列）に変え、<code>findSpot()</code> で候補を作るたびに1色選びます。p5.js の <code>random()</code> は、配列を渡すと、その中から1つを選んで返します。<code>draw()</code> は1行も直していません。ステップ3で、色を球1個ずつに持たせておいたからです。</p>
+    <div class="demo" data-src="v2" data-cap="4色から1色ずつ選ぶ"></div>
+    <div class="code" data-src="v2" data-base="s7" data-name="改造2（完成形との差分）"></div>
+
+    <h3 id="v3">改造3　ふわふわ浮かせる</h3>
+    <p>球ごとに <code>phase</code>（浮き沈みのタイミング）を持たせ、<code>sin()</code> で上下に揺らします。<code>phase</code> がそろっていると全部の球が同時に上下してしまうので、<code>random(TWO_PI)</code> でばらばらにしています。</p>
+    <div class="demo" data-src="v3" data-cap="球が1個ずつ違うタイミングで上下する"></div>
+    <div class="code" data-src="v3" data-base="s7" data-name="改造3（完成形との差分）"></div>
+    <div class="note"><strong>揺らしても重ならないか？</strong>球は上下に最大 <code>float</code> ずつ動きます。2つの球が逆向きに動いても、近づくのは最大で <code>float</code> の2倍です。もともと <code>gap</code> だけ離して置いているので、<strong><code>float</code> を <code>gap</code> の半分以下にしておけば、どう揺れても重なりません</strong>。ここでは <code>gap</code> 50 に対して <code>float</code> 20 です。置き方のアルゴリズムから、動きの上限が決まるわけです。</div>
+
+    <h3 id="v4">改造4　キーで作品を切り替える</h3>
+    <p><code>design</code> を配列 <code>designs</code> にして3つ並べ、数字キーの <kbd>1</kbd>・<kbd>2</kbd>・<kbd>3</kbd> で切り替えます。切り替えたら、配列を空にして置き直します（<code>rebuild()</code>）。<code>const</code> で宣言した配列でも、<code>balls.length = 0</code> で中身を空にできます。</p>
+    <div class="demo" data-src="v4" data-cap="作品を一度クリックしてから、1・2・3 キーを押す"></div>
+    <div class="code" data-src="v4" data-base="s7" data-name="改造4（完成形との差分）"></div>
+    <p>この形にしておけば、<code>designs</code> の中身をAIに作らせることもできます。<a href="../index.html#w12">授業資料の「AIに3Dのdesignを作らせる」</a>のプロンプトは、この <code>design</code> とほぼ同じ形です。使わない項目が混じっていてもかまいません。</p>
+
+    <h3>ほかにも</h3>
+    <ul>
+      <li><strong>形を変える</strong>：<code>sphere()</code> を <code>box()</code> や <code>torus()</code> にすると、無地の球ではなくなるので、1個ずつ自転させる意味が出てきます（ステップ6の「やってみよう」3）。重なりの判定は球のままでかまいません。立方体なら <code>box(b.r * 1.15)</code> 以下にしておけば、立方体が球の中にすっぽり収まるので、絶対に重なりません（一辺 s の立方体の、中心から角までの距離は s × 0.87 です）。</li>
+      <li><strong>光をマウスで動かす</strong>：<code>pointLight()</code> の位置を <code>mouseX - width / 2, mouseY - height / 2</code> にします（<a href="../index.html#w12">授業資料の「光を動かしてみる」</a>）。</li>
+      <li><strong>大きさで色を変える</strong>：<code>findSpot()</code> の中で、<code>r</code> に応じて <code>red</code>, <code>green</code>, <code>blue</code> を決めます（<code>map()</code> が便利です）。</li>
+      <li><strong>音に反応させる</strong>：p5.sound で音量を取り、球の大きさや光の強さに使います。</li>
+      <li><strong>AIとつなぐ</strong>：第８回のJSON生成と組み合わせて、ユーザーの言葉から <code>design</code> を作らせ、その場で立体にします。</li>
+    </ul>
+  </section>
+
+  <footer>
+    <span><a href="../index.html#w12">← 授業資料（3Dとインタラクション）に戻る</a></span>
+    <span>p5.js 1.10.0 を使っています。</span>
+  </footer>
+</div>
+
+<!-- =====================================================================
+  各ステップのコード（<script> の中身）
+  ・表示も、実行も、コピーも、すべてここから作る（コードの写しを2か所に持たない）
+  ・data-base を指定したコードブロックは、そのステップとの差分に印をつける
+  ・ステップ7は、元になった kusama3d.html と一字一句同じ
+===================================================================== -->
+
+<script type="text/plain" data-src="s1">
+"use strict";
+
+const design = {
+  name: "Kusama 3D",
+  background: [250, 250, 250],
+};
+
+function setup() {
+  createCanvas(800, 500, WEBGL);
+}
+
+function draw() {
+  background(design.background);
+  orbitControl();
+
+  sphere(120);
+}
+</script>
+
+<script type="text/plain" data-src="mat">
+"use strict";
+
+// 同じ赤い球を3つ並べ、左から光と材質を1つずつ足していく
+function setup() {
+  createCanvas(800, 500, WEBGL);
+  noStroke();
+}
+
+function draw() {
+  background(250);
+  fill(230, 0, 18);
+
+  // ① 環境光だけ
+  ambientLight(120);
+  push();
+  translate(-260, 0, 0);
+  sphere(100);
+  pop();
+
+  // ② 点光源を足す
+  pointLight(255, 255, 255, -300, -300, 600);
+  push();
+  sphere(100);
+  pop();
+
+  // ③ つやを足す（材質は次のフレームまで残るので、push と pop で③だけに効かせる）
+  push();
+  translate(260, 0, 0);
+  specularMaterial(255);
+  shininess(50);
+  sphere(100);
+  pop();
+}
+</script>
+
+<script type="text/plain" data-src="s2">
+"use strict";
+
+const design = {
+  name: "Kusama 3D",
+  background: [250, 250, 250],
+  light: { ambient: 120, point: [255, 255, 255] },
+  dot: { color: [230, 0, 18] },
+};
+
+function setup() {
+  createCanvas(800, 500, WEBGL);
+  noStroke();
+}
+
+function draw() {
+  background(design.background);
+  orbitControl();
+
+  // design.light の値を実際に使う
+  ambientLight(design.light.ambient);
+  const p = design.light.point;
+  pointLight(p[0], p[1], p[2], -300, -300, 600);
+
+  const col = design.dot.color;
+  fill(col[0], col[1], col[2]);            // 光が当たる面の色（拡散色）
+  ambientMaterial(col[0], col[1], col[2]); // 影側の色
+  specularMaterial(255);                   // ハイライトは白
+  shininess(50);
+  sphere(120);
+}
+</script>
+
+<script type="text/plain" data-src="s3">
+"use strict";
+
+const design = {
+  name: "Kusama 3D",
+  background: [250, 250, 250],
+  light: { ambient: 120, point: [255, 255, 255] },
+  dot: { minSize: 10, maxSize: 100, color: [230, 0, 18] },
+  packing: { count: 20, depth: 500 },
+};
+
+const balls = []; // 第３回からおなじみの「オブジェクトの配列」
+
+// setup() は1つだけ（2つあると後のほうで上書きされる）
+function setup() {
+  createCanvas(800, 500, WEBGL);
+  noStroke();
+  // 最初に design.packing.count 個だけ置いておく
+  for (let i = 0; i < design.packing.count; i++) {
+    addBall();
+  }
+}
+
+function draw() {
+  background(design.background);
+  orbitControl();
+
+  // design.light の値を実際に使う
+  ambientLight(design.light.ambient);
+  const p = design.light.point;
+  pointLight(p[0], p[1], p[2], -300, -300, 600);
+
+  for (let i = 0; i < balls.length; i++) {
+    const b = balls[i];
+    push();
+    translate(b.x, b.y, b.z);
+    fill(b.red, b.green, b.blue);            // 光が当たる面の色（拡散色）
+    ambientMaterial(b.red, b.green, b.blue); // 影側の色
+    specularMaterial(255);                   // ハイライトは白
+    shininess(50);
+    sphere(b.r);
+    pop();
+  }
+}
+
+// いまは探さずに、ランダムな候補を1つ返すだけ（ステップ4で「探す」ようにする）
+function findSpot() {
+  const r = random(design.dot.minSize, design.dot.maxSize) / 2;
+  const c = {
+    x: random(-width / 2 + r, width / 2 - r), // 原点が中央なので
+    y: random(-height / 2 + r, height / 2 - r),
+    z: random(-design.packing.depth / 2, design.packing.depth / 2),
+    r: r,
+    red: design.dot.color[0],
+    green: design.dot.color[1],
+    blue: design.dot.color[2],
+  };
+  return c;
+}
+
+function addBall() {
+  const spot = findSpot();
+  balls.push(spot);
+}
+</script>
+
+<script type="text/plain" data-src="s4">
+"use strict";
+
+const design = {
+  name: "Kusama 3D",
+  background: [250, 250, 250],
+  light: { ambient: 120, point: [255, 255, 255] },
+  dot: { minSize: 10, maxSize: 100, color: [230, 0, 18] },
+  packing: { count: 20, gap: 50, maxTries: 100, depth: 500 },
+};
+
+const balls = []; // 第３回からおなじみの「オブジェクトの配列」
+
+// setup() は1つだけ（2つあると後のほうで上書きされる）
+function setup() {
+  createCanvas(800, 500, WEBGL);
+  noStroke();
+  // 最初に design.packing.count 個だけ置いておく
+  for (let i = 0; i < design.packing.count; i++) {
+    addBall();
+  }
+}
+
+function draw() {
+  background(design.background);
+  orbitControl();
+
+  // design.light の値を実際に使う
+  ambientLight(design.light.ambient);
+  const p = design.light.point;
+  pointLight(p[0], p[1], p[2], -300, -300, 600);
+
+  for (let i = 0; i < balls.length; i++) {
+    const b = balls[i];
+    push();
+    translate(b.x, b.y, b.z);
+    fill(b.red, b.green, b.blue);            // 光が当たる面の色（拡散色）
+    ambientMaterial(b.red, b.green, b.blue); // 影側の色
+    specularMaterial(255);                   // ハイライトは白
+    shininess(50);
+    sphere(b.r);
+    pop();
+  }
+}
+
+function overlaps(c) {
+  for (let i = 0; i < balls.length; i++) {
+    const d = dist(c.x, c.y, c.z, balls[i].x, balls[i].y, balls[i].z);
+    if (d < c.r + balls[i].r + design.packing.gap) return true;
+  }
+  return false;
+}
+
+function findSpot() {
+  for (let t = 0; t < design.packing.maxTries; t++) {
+    const r = random(design.dot.minSize, design.dot.maxSize) / 2;
+    const c = {
+      x: random(-width / 2 + r, width / 2 - r), // 原点が中央なので
+      y: random(-height / 2 + r, height / 2 - r),
+      z: random(-design.packing.depth / 2, design.packing.depth / 2),
+      r: r,
+      red: design.dot.color[0],
+      green: design.dot.color[1],
+      blue: design.dot.color[2],
+    };
+    if (overlaps(c) === false) return c;
+  }
+  return null;
+}
+
+function addBall() {
+  const spot = findSpot();
+  if (spot === null) return false; // もう置ける場所がなかった
+  balls.push(spot);
+  return true;
+}
+</script>
+
+<script type="text/plain" data-src="s5">
+"use strict";
+
+let checkCount = 0;
+
+const design = {
+  name: "Kusama 3D",
+  background: [250, 250, 250],
+  light: { ambient: 120, point: [255, 255, 255] },
+  dot: { minSize: 10, maxSize: 100, color: [230, 0, 18] },
+  packing: { count: 20, gap: 50, maxTries: 100, depth: 500 },
+};
+
+const balls = []; // 第３回からおなじみの「オブジェクトの配列」
+
+// setup() は1つだけ（2つあると後のほうで上書きされる）
+function setup() {
+  createCanvas(800, 500, WEBGL);
+  noStroke();
+  // 最初に design.packing.count 個だけ置いておく
+  for (let i = 0; i < design.packing.count; i++) {
+    addBall();
+  }
+}
+
+function draw() {
+  background(design.background);
+  orbitControl();
+
+  // design.light の値を実際に使う
+  ambientLight(design.light.ambient);
+  const p = design.light.point;
+  pointLight(p[0], p[1], p[2], -300, -300, 600);
+
+  for (let i = 0; i < balls.length; i++) {
+    const b = balls[i];
+    push();
+    translate(b.x, b.y, b.z);
+    fill(b.red, b.green, b.blue);            // 光が当たる面の色（拡散色）
+    ambientMaterial(b.red, b.green, b.blue); // 影側の色
+    specularMaterial(255);                   // ハイライトは白
+    shininess(50);
+    sphere(b.r);
+    pop();
+  }
+}
+
+function overlaps(c) {
+  for (let i = 0; i < balls.length; i++) {
+    checkCount++;
+    const d = dist(c.x, c.y, c.z, balls[i].x, balls[i].y, balls[i].z);
+    if (d < c.r + balls[i].r + design.packing.gap) return true;
+  }
+  return false;
+}
+
+function findSpot() {
+  for (let t = 0; t < design.packing.maxTries; t++) {
+    const r = random(design.dot.minSize, design.dot.maxSize) / 2;
+    const c = {
+      x: random(-width / 2 + r, width / 2 - r), // 原点が中央なので
+      y: random(-height / 2 + r, height / 2 - r),
+      z: random(-design.packing.depth / 2, design.packing.depth / 2),
+      r: r,
+      red: design.dot.color[0],
+      green: design.dot.color[1],
+      blue: design.dot.color[2],
+    };
+    if (overlaps(c) === false) return c;
+  }
+  return null;
+}
+
+function addBall() {
+  const spot = findSpot();
+  if (spot === null) return false; // もう置ける場所がなかった
+  balls.push(spot);
+  console.log(`balls: ${balls.length}, checkCount: ${checkCount}`);
+  return true;
+}
+</script>
+
+<script type="text/plain" data-src="s6">
+"use strict";
+
+let checkCount = 0;
+
+const design = {
+  name: "Kusama 3D",
+  background: [250, 250, 250],
+  light: { ambient: 120, point: [255, 255, 255] },
+  dot: { minSize: 10, maxSize: 100, color: [230, 0, 18] },
+  packing: { count: 20, gap: 50, maxTries: 100, depth: 500 },
+  motion: { spin: 0.003 },
+};
+
+const balls = []; // 第３回からおなじみの「オブジェクトの配列」
+
+// setup() は1つだけ（2つあると後のほうで上書きされる）
+function setup() {
+  createCanvas(800, 500, WEBGL);
+  noStroke();
+  // 最初に design.packing.count 個だけ置いておく
+  for (let i = 0; i < design.packing.count; i++) {
+    addBall();
+  }
+}
+
+function draw() {
+  background(design.background);
+  orbitControl();
+
+  // design.light の値を実際に使う
+  ambientLight(design.light.ambient);
+  const p = design.light.point;
+  pointLight(p[0], p[1], p[2], -300, -300, 600);
+
+  // 無地の球を自転させても見た目は変わらないので、全体をゆっくり回す
+  rotateY(frameCount * design.motion.spin);
+
+  for (let i = 0; i < balls.length; i++) {
+    const b = balls[i];
+    push();
+    translate(b.x, b.y, b.z);
+    fill(b.red, b.green, b.blue);            // 光が当たる面の色（拡散色）
+    ambientMaterial(b.red, b.green, b.blue); // 影側の色
+    specularMaterial(255);                   // ハイライトは白
+    shininess(50);
+    sphere(b.r);
+    pop();
+  }
+}
+
+function overlaps(c) {
+  for (let i = 0; i < balls.length; i++) {
+    checkCount++;
+    const d = dist(c.x, c.y, c.z, balls[i].x, balls[i].y, balls[i].z);
+    if (d < c.r + balls[i].r + design.packing.gap) return true;
+  }
+  return false;
+}
+
+function findSpot() {
+  for (let t = 0; t < design.packing.maxTries; t++) {
+    const r = random(design.dot.minSize, design.dot.maxSize) / 2;
+    const c = {
+      x: random(-width / 2 + r, width / 2 - r), // 原点が中央なので
+      y: random(-height / 2 + r, height / 2 - r),
+      z: random(-design.packing.depth / 2, design.packing.depth / 2),
+      r: r,
+      red: design.dot.color[0],
+      green: design.dot.color[1],
+      blue: design.dot.color[2],
+    };
+    if (overlaps(c) === false) return c;
+  }
+  return null;
+}
+
+function addBall() {
+  const spot = findSpot();
+  if (spot === null) return false; // もう置ける場所がなかった
+  balls.push(spot);
+  console.log(`balls: ${balls.length}, checkCount: ${checkCount}`);
+  return true;
+}
+</script>
+
+<script type="text/plain" data-src="s7">
+"use strict";
+
+let checkCount = 0;
+
+const design = {
+  name: "Kusama 3D",
+  background: [250, 250, 250],
+  light: { ambient: 120, point: [255, 255, 255] },
+  dot: { minSize: 10, maxSize: 100, color: [230, 0, 18] },
+  packing: { count: 20, gap: 50, maxTries: 100, depth: 500 },
+  motion: { spin: 0.003 },
+};
+
+const balls = []; // 第３回からおなじみの「オブジェクトの配列」
+let pressX = 0;
+let pressY = 0;
+
+// setup() は1つだけ（2つあると後のほうで上書きされる）
+function setup() {
+  createCanvas(800, 500, WEBGL);
+  noStroke();
+  // 最初に design.packing.count 個だけ置いておく
+  for (let i = 0; i < design.packing.count; i++) {
+    addBall();
+  }
+}
+
+function draw() {
+  background(design.background);
+  orbitControl();
+
+  // design.light の値を実際に使う
+  ambientLight(design.light.ambient);
+  const p = design.light.point;
+  pointLight(p[0], p[1], p[2], -300, -300, 600);
+
+  // 無地の球を自転させても見た目は変わらないので、全体をゆっくり回す
+  rotateY(frameCount * design.motion.spin);
+
+  for (let i = 0; i < balls.length; i++) {
+    const b = balls[i];
+    push();
+    translate(b.x, b.y, b.z);
+    fill(b.red, b.green, b.blue);            // 光が当たる面の色（拡散色）
+    ambientMaterial(b.red, b.green, b.blue); // 影側の色
+    specularMaterial(255);                   // ハイライトは白
+    shininess(50);
+    sphere(b.r);
+    pop();
+  }
+}
+
+function overlaps(c) {
+  for (let i = 0; i < balls.length; i++) {
+    checkCount++;
+    const d = dist(c.x, c.y, c.z, balls[i].x, balls[i].y, balls[i].z);
+    if (d < c.r + balls[i].r + design.packing.gap) return true;
+  }
+  return false;
+}
+
+function findSpot() {
+  for (let t = 0; t < design.packing.maxTries; t++) {
+    const r = random(design.dot.minSize, design.dot.maxSize) / 2;
+    const c = {
+      x: random(-width / 2 + r, width / 2 - r), // 原点が中央なので
+      y: random(-height / 2 + r, height / 2 - r),
+      z: random(-design.packing.depth / 2, design.packing.depth / 2),
+      r: r,
+      red: design.dot.color[0],
+      green: design.dot.color[1],
+      blue: design.dot.color[2],
+    };
+    if (overlaps(c) === false) return c;
+  }
+  return null;
+}
+
+function addBall() {
+  const spot = findSpot();
+  if (spot === null) return false; // もう置ける場所がなかった
+  balls.push(spot);
+  console.log(`balls: ${balls.length}, checkCount: ${checkCount}`);
+  return true;
+}
+
+// orbitControl のドラッグでも mousePressed が呼ばれてしまうので、
+// 「ほとんど動かさずに離した」ときだけ玉を足す
+function mousePressed() {
+  pressX = mouseX;
+  pressY = mouseY;
+}
+
+function mouseReleased() {
+  if (dist(pressX, pressY, mouseX, mouseY) < 5) addBall();
+}
+</script>
+
+<script type="text/plain" data-src="v1">
+"use strict";
+
+let checkCount = 0;
+
+const design = {
+  name: "夜の水玉",
+  background: [10, 10, 25],
+  light: { ambient: 60, point: [255, 240, 200] },
+  dot: { minSize: 4, maxSize: 30, color: [255, 210, 0] },
+  packing: { count: 400, gap: 6, maxTries: 200, depth: 600 },
+  motion: { spin: 0.001 },
+};
+
+const balls = []; // 第３回からおなじみの「オブジェクトの配列」
+let pressX = 0;
+let pressY = 0;
+
+// setup() は1つだけ（2つあると後のほうで上書きされる）
+function setup() {
+  createCanvas(800, 500, WEBGL);
+  noStroke();
+  // 最初に design.packing.count 個だけ置いておく
+  for (let i = 0; i < design.packing.count; i++) {
+    addBall();
+  }
+}
+
+function draw() {
+  background(design.background);
+  orbitControl();
+
+  // design.light の値を実際に使う
+  ambientLight(design.light.ambient);
+  const p = design.light.point;
+  pointLight(p[0], p[1], p[2], -300, -300, 600);
+
+  // 無地の球を自転させても見た目は変わらないので、全体をゆっくり回す
+  rotateY(frameCount * design.motion.spin);
+
+  for (let i = 0; i < balls.length; i++) {
+    const b = balls[i];
+    push();
+    translate(b.x, b.y, b.z);
+    fill(b.red, b.green, b.blue);            // 光が当たる面の色（拡散色）
+    ambientMaterial(b.red, b.green, b.blue); // 影側の色
+    specularMaterial(255);                   // ハイライトは白
+    shininess(50);
+    sphere(b.r);
+    pop();
+  }
+}
+
+function overlaps(c) {
+  for (let i = 0; i < balls.length; i++) {
+    checkCount++;
+    const d = dist(c.x, c.y, c.z, balls[i].x, balls[i].y, balls[i].z);
+    if (d < c.r + balls[i].r + design.packing.gap) return true;
+  }
+  return false;
+}
+
+function findSpot() {
+  for (let t = 0; t < design.packing.maxTries; t++) {
+    const r = random(design.dot.minSize, design.dot.maxSize) / 2;
+    const c = {
+      x: random(-width / 2 + r, width / 2 - r), // 原点が中央なので
+      y: random(-height / 2 + r, height / 2 - r),
+      z: random(-design.packing.depth / 2, design.packing.depth / 2),
+      r: r,
+      red: design.dot.color[0],
+      green: design.dot.color[1],
+      blue: design.dot.color[2],
+    };
+    if (overlaps(c) === false) return c;
+  }
+  return null;
+}
+
+function addBall() {
+  const spot = findSpot();
+  if (spot === null) return false; // もう置ける場所がなかった
+  balls.push(spot);
+  console.log(`balls: ${balls.length}, checkCount: ${checkCount}`);
+  return true;
+}
+
+// orbitControl のドラッグでも mousePressed が呼ばれてしまうので、
+// 「ほとんど動かさずに離した」ときだけ玉を足す
+function mousePressed() {
+  pressX = mouseX;
+  pressY = mouseY;
+}
+
+function mouseReleased() {
+  if (dist(pressX, pressY, mouseX, mouseY) < 5) addBall();
+}
+</script>
+
+<script type="text/plain" data-src="v2">
+"use strict";
+
+let checkCount = 0;
+
+const design = {
+  name: "四色の水玉",
+  background: [250, 250, 250],
+  light: { ambient: 120, point: [255, 255, 255] },
+  dot: {
+    minSize: 10,
+    maxSize: 100,
+    colors: [[230, 0, 18], [255, 200, 0], [0, 90, 180], [30, 30, 30]],
+  },
+  packing: { count: 40, gap: 30, maxTries: 100, depth: 500 },
+  motion: { spin: 0.003 },
+};
+
+const balls = []; // 第３回からおなじみの「オブジェクトの配列」
+let pressX = 0;
+let pressY = 0;
+
+// setup() は1つだけ（2つあると後のほうで上書きされる）
+function setup() {
+  createCanvas(800, 500, WEBGL);
+  noStroke();
+  // 最初に design.packing.count 個だけ置いておく
+  for (let i = 0; i < design.packing.count; i++) {
+    addBall();
+  }
+}
+
+function draw() {
+  background(design.background);
+  orbitControl();
+
+  // design.light の値を実際に使う
+  ambientLight(design.light.ambient);
+  const p = design.light.point;
+  pointLight(p[0], p[1], p[2], -300, -300, 600);
+
+  // 無地の球を自転させても見た目は変わらないので、全体をゆっくり回す
+  rotateY(frameCount * design.motion.spin);
+
+  for (let i = 0; i < balls.length; i++) {
+    const b = balls[i];
+    push();
+    translate(b.x, b.y, b.z);
+    fill(b.red, b.green, b.blue);            // 光が当たる面の色（拡散色）
+    ambientMaterial(b.red, b.green, b.blue); // 影側の色
+    specularMaterial(255);                   // ハイライトは白
+    shininess(50);
+    sphere(b.r);
+    pop();
+  }
+}
+
+function overlaps(c) {
+  for (let i = 0; i < balls.length; i++) {
+    checkCount++;
+    const d = dist(c.x, c.y, c.z, balls[i].x, balls[i].y, balls[i].z);
+    if (d < c.r + balls[i].r + design.packing.gap) return true;
+  }
+  return false;
+}
+
+function findSpot() {
+  for (let t = 0; t < design.packing.maxTries; t++) {
+    const r = random(design.dot.minSize, design.dot.maxSize) / 2;
+    const col = random(design.dot.colors); // 色の配列から1つ選ぶ
+    const c = {
+      x: random(-width / 2 + r, width / 2 - r), // 原点が中央なので
+      y: random(-height / 2 + r, height / 2 - r),
+      z: random(-design.packing.depth / 2, design.packing.depth / 2),
+      r: r,
+      red: col[0],
+      green: col[1],
+      blue: col[2],
+    };
+    if (overlaps(c) === false) return c;
+  }
+  return null;
+}
+
+function addBall() {
+  const spot = findSpot();
+  if (spot === null) return false; // もう置ける場所がなかった
+  balls.push(spot);
+  console.log(`balls: ${balls.length}, checkCount: ${checkCount}`);
+  return true;
+}
+
+// orbitControl のドラッグでも mousePressed が呼ばれてしまうので、
+// 「ほとんど動かさずに離した」ときだけ玉を足す
+function mousePressed() {
+  pressX = mouseX;
+  pressY = mouseY;
+}
+
+function mouseReleased() {
+  if (dist(pressX, pressY, mouseX, mouseY) < 5) addBall();
+}
+</script>
+
+<script type="text/plain" data-src="v3">
+"use strict";
+
+let checkCount = 0;
+
+const design = {
+  name: "Kusama 3D",
+  background: [250, 250, 250],
+  light: { ambient: 120, point: [255, 255, 255] },
+  dot: { minSize: 10, maxSize: 100, color: [230, 0, 18] },
+  packing: { count: 20, gap: 50, maxTries: 100, depth: 500 },
+  motion: { spin: 0.003, float: 20, floatSpeed: 0.02 },
+};
+
+const balls = []; // 第３回からおなじみの「オブジェクトの配列」
+let pressX = 0;
+let pressY = 0;
+
+// setup() は1つだけ（2つあると後のほうで上書きされる）
+function setup() {
+  createCanvas(800, 500, WEBGL);
+  noStroke();
+  // 最初に design.packing.count 個だけ置いておく
+  for (let i = 0; i < design.packing.count; i++) {
+    addBall();
+  }
+}
+
+function draw() {
+  background(design.background);
+  orbitControl();
+
+  // design.light の値を実際に使う
+  ambientLight(design.light.ambient);
+  const p = design.light.point;
+  pointLight(p[0], p[1], p[2], -300, -300, 600);
+
+  // 無地の球を自転させても見た目は変わらないので、全体をゆっくり回す
+  rotateY(frameCount * design.motion.spin);
+
+  for (let i = 0; i < balls.length; i++) {
+    const b = balls[i];
+    // sin() は -1〜1 を往復する。phase の分だけ、球ごとにタイミングがずれる
+    const y = b.y + sin(frameCount * design.motion.floatSpeed + b.phase) * design.motion.float;
+    push();
+    translate(b.x, y, b.z);
+    fill(b.red, b.green, b.blue);            // 光が当たる面の色（拡散色）
+    ambientMaterial(b.red, b.green, b.blue); // 影側の色
+    specularMaterial(255);                   // ハイライトは白
+    shininess(50);
+    sphere(b.r);
+    pop();
+  }
+}
+
+function overlaps(c) {
+  for (let i = 0; i < balls.length; i++) {
+    checkCount++;
+    const d = dist(c.x, c.y, c.z, balls[i].x, balls[i].y, balls[i].z);
+    if (d < c.r + balls[i].r + design.packing.gap) return true;
+  }
+  return false;
+}
+
+function findSpot() {
+  for (let t = 0; t < design.packing.maxTries; t++) {
+    const r = random(design.dot.minSize, design.dot.maxSize) / 2;
+    const c = {
+      x: random(-width / 2 + r, width / 2 - r), // 原点が中央なので
+      y: random(-height / 2 + r, height / 2 - r),
+      z: random(-design.packing.depth / 2, design.packing.depth / 2),
+      r: r,
+      red: design.dot.color[0],
+      green: design.dot.color[1],
+      blue: design.dot.color[2],
+      phase: random(TWO_PI), // 浮き沈みのタイミング（0〜2π）
+    };
+    if (overlaps(c) === false) return c;
+  }
+  return null;
+}
+
+function addBall() {
+  const spot = findSpot();
+  if (spot === null) return false; // もう置ける場所がなかった
+  balls.push(spot);
+  console.log(`balls: ${balls.length}, checkCount: ${checkCount}`);
+  return true;
+}
+
+// orbitControl のドラッグでも mousePressed が呼ばれてしまうので、
+// 「ほとんど動かさずに離した」ときだけ玉を足す
+function mousePressed() {
+  pressX = mouseX;
+  pressY = mouseY;
+}
+
+function mouseReleased() {
+  if (dist(pressX, pressY, mouseX, mouseY) < 5) addBall();
+}
+</script>
+
+<script type="text/plain" data-src="v4">
+"use strict";
+
+let checkCount = 0;
+
+const designs = [
+  {
+    name: "赤い水玉",
+    background: [250, 250, 250],
+    light: { ambient: 120, point: [255, 255, 255] },
+    dot: { minSize: 10, maxSize: 100, color: [230, 0, 18] },
+    packing: { count: 20, gap: 50, maxTries: 100, depth: 500 },
+    motion: { spin: 0.003 },
+  },
+  {
+    name: "黄色に黒",
+    background: [255, 205, 0],
+    light: { ambient: 140, point: [255, 255, 255] },
+    dot: { minSize: 20, maxSize: 70, color: [20, 20, 20] },
+    packing: { count: 60, gap: 20, maxTries: 100, depth: 300 },
+    motion: { spin: 0.002 },
+  },
+  {
+    name: "夜の水玉",
+    background: [10, 10, 25],
+    light: { ambient: 60, point: [255, 240, 200] },
+    dot: { minSize: 4, maxSize: 30, color: [255, 210, 0] },
+    packing: { count: 400, gap: 6, maxTries: 200, depth: 600 },
+    motion: { spin: 0.001 },
+  },
+];
+let design = designs[0]; // いま表示している作品
+
+const balls = []; // 第３回からおなじみの「オブジェクトの配列」
+let pressX = 0;
+let pressY = 0;
+
+// setup() は1つだけ（2つあると後のほうで上書きされる）
+function setup() {
+  createCanvas(800, 500, WEBGL);
+  noStroke();
+  rebuild();
+}
+
+// いまの design で、最初から置き直す
+function rebuild() {
+  balls.length = 0; // 配列を空にする
+  checkCount = 0;
+  // 最初に design.packing.count 個だけ置いておく
+  for (let i = 0; i < design.packing.count; i++) {
+    addBall();
+  }
+}
+
+function draw() {
+  background(design.background);
+  orbitControl();
+
+  // design.light の値を実際に使う
+  ambientLight(design.light.ambient);
+  const p = design.light.point;
+  pointLight(p[0], p[1], p[2], -300, -300, 600);
+
+  // 無地の球を自転させても見た目は変わらないので、全体をゆっくり回す
+  rotateY(frameCount * design.motion.spin);
+
+  for (let i = 0; i < balls.length; i++) {
+    const b = balls[i];
+    push();
+    translate(b.x, b.y, b.z);
+    fill(b.red, b.green, b.blue);            // 光が当たる面の色（拡散色）
+    ambientMaterial(b.red, b.green, b.blue); // 影側の色
+    specularMaterial(255);                   // ハイライトは白
+    shininess(50);
+    sphere(b.r);
+    pop();
+  }
+}
+
+function overlaps(c) {
+  for (let i = 0; i < balls.length; i++) {
+    checkCount++;
+    const d = dist(c.x, c.y, c.z, balls[i].x, balls[i].y, balls[i].z);
+    if (d < c.r + balls[i].r + design.packing.gap) return true;
+  }
+  return false;
+}
+
+function findSpot() {
+  for (let t = 0; t < design.packing.maxTries; t++) {
+    const r = random(design.dot.minSize, design.dot.maxSize) / 2;
+    const c = {
+      x: random(-width / 2 + r, width / 2 - r), // 原点が中央なので
+      y: random(-height / 2 + r, height / 2 - r),
+      z: random(-design.packing.depth / 2, design.packing.depth / 2),
+      r: r,
+      red: design.dot.color[0],
+      green: design.dot.color[1],
+      blue: design.dot.color[2],
+    };
+    if (overlaps(c) === false) return c;
+  }
+  return null;
+}
+
+function addBall() {
+  const spot = findSpot();
+  if (spot === null) return false; // もう置ける場所がなかった
+  balls.push(spot);
+  console.log(`balls: ${balls.length}, checkCount: ${checkCount}`);
+  return true;
+}
+
+// orbitControl のドラッグでも mousePressed が呼ばれてしまうので、
+// 「ほとんど動かさずに離した」ときだけ玉を足す
+function mousePressed() {
+  pressX = mouseX;
+  pressY = mouseY;
+}
+
+function mouseReleased() {
+  if (dist(pressX, pressY, mouseX, mouseY) < 5) addBall();
+}
+
+// 1・2・3 のキーで作品を切り替える
+function keyPressed() {
+  const n = Number(key); // "2" → 2。数字以外のキーは NaN になる
+  if (n >= 1 && n <= designs.length) {
+    design = designs[n - 1];
+    rebuild();
+  }
+}
+</script>
+
+<script>
+"use strict";
+
+// ---- コードの読み込み ----
+const SRC = {};
+document.querySelectorAll('script[type="text/plain"][data-src]').forEach(function (el) {
+  SRC[el.dataset.src] = el.textContent.replace(/^\n/, "").replace(/\s+$/, "") + "\n";
+});
+
+// <script> の中身から、CodeSandbox に貼れるHTMLファイル全体を作る
+function fullHtml(js) {
+  const body = js.replace(/\n$/, "").split("\n").map(function (line) {
+    return line === "" ? "" : "      " + line;
+  }).join("\n");
+  return [
+    "<!DOCTYPE html>",
+    '<html lang="ja">',
+    "  <head>",
+    '    <meta charset="UTF-8" />',
+    '    <meta name="viewport" content="width=device-width, initial-scale=1.0" />',
+    '    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.10.0/p5.js"><\/script>',
+    "    <title>Kusama 3D</title>",
+    "  </head>",
+    "",
+    "  <body>",
+    "    <script>",
+    body,
+    "    <\/script>",
+    "  </body>",
+    "</html>",
+    ""
+  ].join("\n");
+}
+
+// ---- 差分（行単位。字下げの違いは無視する） ----
+function diffLines(before, after) {
+  const A = before.map(function (s) { return s.trim(); });
+  const B = after.map(function (s) { return s.trim(); });
+  const n = A.length, m = B.length;
+  const dp = [];
+  for (let i = 0; i <= n; i++) dp.push(new Int32Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      dp[i][j] = A[i] === B[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+  }
+  const out = [];
+  let i = 0, j = 0;
+  while (i < n && j < m) {
+    if (A[i] === B[j]) { out.push({ t: "same", s: after[j] }); i++; j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) { out.push({ t: "del", s: before[i] }); i++; }
+    else { out.push({ t: "add", s: after[j] }); j++; }
+  }
+  while (i < n) out.push({ t: "del", s: before[i++] });
+  while (j < m) out.push({ t: "add", s: after[j++] });
+  return out;
+}
+
+function esc(s) {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+// コメント（// から行末まで）を薄くする。このページのコードは文字列の中に // を含まない
+function paint(line) {
+  const k = line.indexOf("//");
+  if (k < 0) return esc(line);
+  return esc(line.slice(0, k)) + '<span class="cmt">' + esc(line.slice(k)) + "</span>";
+}
+
+function lineHtml(cls, text) {
+  return '<span class="ln' + (cls ? " " + cls : "") + '">' + (text === "" ? " " : paint(text)) + "</span>";
+}
+
+function copyButton(label, getText) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.textContent = label;
+  btn.addEventListener("click", function () {
+    navigator.clipboard.writeText(getText()).then(function () {
+      btn.textContent = "コピーしました";
+      btn.dataset.done = "1";
+      setTimeout(function () { btn.textContent = label; delete btn.dataset.done; }, 1400);
+    });
+  });
+  return btn;
+}
+
+function codeBar(name) {
+  const bar = document.createElement("div");
+  bar.className = "code-bar";
+  const label = document.createElement("span");
+  label.className = "code-name";
+  label.textContent = name;
+  bar.appendChild(label);
+  return bar;
+}
+
+// ---- コードブロック ----
+document.querySelectorAll(".code[data-src]").forEach(function (block) {
+  const js = SRC[block.dataset.src];
+  const lines = js.replace(/\n$/, "").split("\n");
+  const baseKey = block.dataset.base;
+  let html = "";
+  let added = 0, removed = 0;
+
+  if (baseKey) {
+    const before = SRC[baseKey].replace(/\n$/, "").split("\n");
+    diffLines(before, lines).forEach(function (d) {
+      const blank = d.s.trim() === "";
+      if (d.t === "same") html += lineHtml("", d.s);
+      else if (d.t === "add") { html += lineHtml(blank ? "" : "add", d.s); if (!blank) added++; }
+      else if (!blank) { html += lineHtml("del", d.s); removed++; }
+    });
+  } else {
+    lines.forEach(function (s) { html += lineHtml("", s); });
+  }
+
+  const bar = codeBar(block.dataset.name || "");
+  if (baseKey) {
+    const info = document.createElement("span");
+    info.className = "code-diff";
+    const from = baseKey === "s7" ? "完成形" : "ステップ" + baseKey.slice(1);
+    info.textContent = from + "から　＋" + added + "行" + (removed ? "　−" + removed + "行" : "");
+    bar.appendChild(info);
+  }
+  bar.appendChild(copyButton("HTML全体をコピー", function () { return fullHtml(js); }));
+
+  const pre = document.createElement("pre");
+  pre.innerHTML = "<code>" + html + "</code>";
+  block.appendChild(bar);
+  block.appendChild(pre);
+});
+
+// HTMLの外側（ステップ1の前に一度だけ見せる）
+document.querySelectorAll(".code[data-template]").forEach(function (block) {
+  const text = fullHtml("// ここに、各ステップのコードを書く\n");
+  const bar = codeBar("kusama3d.html（外側）");
+  bar.appendChild(copyButton("コピー", function () { return text; }));
+  const pre = document.createElement("pre");
+  // HTMLの中の // は URL の一部なので、コメントとして薄くするのは JS のコメント行だけ
+  pre.innerHTML = "<code>" + text.replace(/\n$/, "").split("\n").map(function (s) {
+    return s.trim().startsWith("//") ? lineHtml("", s) : '<span class="ln">' + (esc(s) || " ") + "</span>";
+  }).join("") + "</code>";
+  block.appendChild(bar);
+  block.appendChild(pre);
+});
+
+// 固定の説明用ブロックにもバーをつける
+document.querySelectorAll(".code[data-static]").forEach(function (block) {
+  block.insertBefore(codeBar(block.dataset.name || ""), block.firstChild);
+});
+
+// ---- プレビュー（同時に動かすのは1つだけ。WebGLは重いので） ----
+let running = null;
+
+function previewHtml(js, id) {
+  // 表示を枠に合わせる style と、console.log を親ページへ送る仕掛けを差し込む
+  const inject =
+    "<style>html,body{margin:0;overflow:hidden}canvas{display:block;width:100%!important;height:auto!important}</style>\n" +
+    "<script>(function(){var id=" + JSON.stringify(id) + ";" +
+    "function send(t,e){try{parent.postMessage({kind:'k3d',id:id,text:t,err:!!e},'*')}catch(_){}}" +
+    "var o=console.log;console.log=function(){send(Array.prototype.map.call(arguments,String).join(' '));return o.apply(console,arguments)};" +
+    "window.addEventListener('error',function(ev){send('エラー: '+ev.message,true)});" +
+    // ホイールは orbitControl に渡さず、親ページのスクロールに回す（読んでいる途中で引っかからないように）
+    "window.addEventListener('wheel',function(ev){ev.stopImmediatePropagation();ev.preventDefault();" +
+    "try{parent.postMessage({kind:'k3d-wheel',dy:ev.deltaY,mode:ev.deltaMode},'*')}catch(_){}},{capture:true,passive:false});" +
+    "})();<\/script>\n";
+  return fullHtml(js).replace("<head>\n", "<head>\n" + inject);
+}
+
+function stopDemo() {
+  if (!running) return;
+  running.frame.remove();
+  running.play.hidden = false;
+  running.stopBtn.disabled = true;
+  running = null;
+}
+
+function startDemo(d) {
+  stopDemo();
+  d.log.textContent = "";
+  d.log.classList.remove("err");
+  const id = "demo-" + Math.random().toString(36).slice(2);
+  const frame = document.createElement("iframe");
+  frame.title = "実行結果";
+  frame.srcdoc = previewHtml(SRC[d.key], id);
+  d.stage.appendChild(frame);
+  d.play.hidden = true;
+  d.stopBtn.disabled = false;
+  running = { id: id, frame: frame, play: d.play, stopBtn: d.stopBtn, log: d.log };
+}
+
+window.addEventListener("message", function (ev) {
+  const m = ev.data;
+  if (m && m.kind === "k3d-wheel") {
+    window.scrollBy(0, m.mode === 1 ? m.dy * 16 : m.dy);
+    return;
+  }
+  if (!m || m.kind !== "k3d" || !running || m.id !== running.id) return;
+  running.log.textContent = m.text;
+  running.log.classList.toggle("err", m.err);
+});
+
+document.querySelectorAll(".demo[data-src]").forEach(function (el) {
+  const key = el.dataset.src;
+
+  const stage = document.createElement("div");
+  stage.className = "stage";
+  const play = document.createElement("button");
+  play.type = "button";
+  play.className = "play";
+  play.textContent = "▶ 動かす";
+  stage.appendChild(play);
+
+  const bar = document.createElement("div");
+  bar.className = "demo-bar";
+  const cap = document.createElement("span");
+  cap.className = "demo-cap";
+  cap.textContent = el.dataset.cap || "";
+  const again = document.createElement("button");
+  again.type = "button";
+  again.textContent = "やり直す";
+  const stopBtn = document.createElement("button");
+  stopBtn.type = "button";
+  stopBtn.textContent = "止める";
+  stopBtn.disabled = true;
+  const open = document.createElement("button");
+  open.type = "button";
+  open.textContent = "新しいタブで開く";
+  const log = document.createElement("div");
+  log.className = "demo-log";
+  log.setAttribute("aria-live", "polite");
+
+  bar.append(cap, again, stopBtn, open, log);
+  el.append(stage, bar);
+
+  const d = { key: key, stage: stage, play: play, stopBtn: stopBtn, log: log };
+  play.addEventListener("click", function () { startDemo(d); });
+  again.addEventListener("click", function () { startDemo(d); });
+  stopBtn.addEventListener("click", stopDemo);
+  open.addEventListener("click", function () {
+    const url = URL.createObjectURL(new Blob([fullHtml(SRC[key])], { type: "text/html" }));
+    window.open(url, "_blank");
+  });
+});
+
+// ---- 明るい配色 / 暗い配色の切り替え（授業資料と同じ） ----
+(function () {
+  const root = document.documentElement;
+  const btn = document.querySelector("[data-theme-toggle]");
+  if (!btn) return;
+  const dark = window.matchMedia("(prefers-color-scheme: dark)");
+
+  function current() {
+    const chosen = root.getAttribute("data-theme");
+    if (chosen === "dark" || chosen === "light") return chosen;
+    return dark.matches ? "dark" : "light";
+  }
+
+  function describe() {
+    const next = current() === "dark" ? "ライト" : "ダーク";
+    btn.setAttribute("aria-label", next + "モードに切り替える");
+    btn.title = next + "モードに切り替える";
+  }
+
+  btn.addEventListener("click", function () {
+    const next = current() === "dark" ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    try { localStorage.setItem("theme", next); } catch (e) { /* 保存できなくても切り替えは効く */ }
+    describe();
+  });
+
+  if (dark.addEventListener) dark.addEventListener("change", describe);
+  describe();
+})();
+</script>
+</body>
+</html>

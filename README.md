@@ -12,6 +12,7 @@
 |---|---|
 | `index.html` | 授業資料の本体（全15回）。ファイル1つで完結し、外部ライブラリに依存しない |
 | `quiz/` | 第１回小テストの練習ページ（50問から5問ずつ出題。第９回の予告から張っている）。問題は `quiz/index.html` 内の `QUESTIONS` 配列 |
+| `kusama3d/` | 3Dの水玉（kusama3d.html）を7ステップで組み立てる補足資料。各ステップのコードはページ内の `<script type="text/plain" data-src="…">` にあり、表示・実行・コピーはすべてそこから作る。ステップ7（`s7`）は元の kusama3d.html と一字一句同じ |
 | `samples/` | CodeSandboxで配布するサンプルコード。詳細は [samples/README.md](samples/README.md) |
 | `favicon.svg` `favicon.png` | タブに出るアイコン。`favicon.png` は `favicon.svg` から書き出したもの |
 
